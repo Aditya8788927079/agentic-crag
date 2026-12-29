@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+virenv/
+.pytest_cache/
+
+# Environment & Secrets
+.env
+
+# Local data & vector storage
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+qdrant_storage/
+ex
+
+# IDE
+.vscode/
+.idea/

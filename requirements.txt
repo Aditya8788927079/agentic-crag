@@ -1,0 +1,36 @@
+# Agent & Orchestration
+langgraph
+langchain
+langchain-core
+langchain-community
+langchain-openai
+langchain-qdrant
+langchain-huggingface
+sentence-transformers
+# Document Parsing
+pymupdf
+docling
+
+# Vector Store & Hybrid / Reranking
+qdrant-client
+fastembed
+rank-bm25
+flashrank
+
+# Web Fallback
+tavily-python
+
+# Evaluation
+ragas
+datasets
+
+# API & UI
+fastapi
+uvicorn
+streamlit
+pydantic-settings
+python-dotenv
+
+# Testing
+pytest
+scikit-learn

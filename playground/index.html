@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agentic CRAG + Multi-Hop Playground</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+    h1 { margin: 0 0 6px; font-size: 1.6rem; }
+    .subtitle { color: var(--muted); margin-bottom: 20px; font-size: 0.95rem; }
+    .grid { display: grid; grid-template-columns: 320px 1fr; gap: 20px; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1rem; color: var(--accent); }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 10px 0 4px; }
+    input, select, textarea {
+      width: 100%;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 0.9rem;
+    }
+    button {
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    button:hover { opacity: 0.9; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+    .chip {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-weight: 400;
+      font-size: 0.8rem;
+      padding: 6px 10px;
+      border-radius: 999px;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+    .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 900px) { .compare { grid-template-columns: 1fr; } }
+    .trace-step {
+      border-left: 3px solid var(--accent);
+      padding: 6px 12px;
+      margin-bottom: 10px;
+      background: #0f172a;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.88rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge.ok { background: rgba(34,197,94,0.18); color: var(--green); }
+    .badge.bad { background: rgba(239,68,68,0.18); color: var(--red); }
+    .badge.warn { background: rgba(245,158,11,0.18); color: var(--amber); }
+    .chunk {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+      font-size: 0.85rem;
+    }
+    .pre { white-space: pre-wrap; font-size: 0.9rem; }
+    .doc-item { font-size: 0.85rem; color: var(--muted); padding: 4px 0; border-bottom: 1px solid #263244; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+    .nav { display: flex; gap: 10px; }
+    .nav a { text-decoration: none; color: var(--muted); padding: 7px 13px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.85rem; font-weight: 500; }
+    .nav a.active { background: rgba(56,189,248,0.14); border-color: var(--accent); color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div>
+        <h1>Agentic CRAG + Multi-Hop Playground</h1>
+        <div class="subtitle" style="margin-bottom:0;">Test Query Decomposition, Hybrid BM25+Vector RRF, CRAG Grading, Fallback, and Naive vs. Agentic RAG side-by-side.</div>
+      </div>
+      <div class="nav">
+        <a href="/" class="active">CRAG Query Playground</a>
+        <a href="/chunking">Chunking Learning Lab</a>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h2>1. Mode &amp; Model</h2>
+          <label for="provider">Provider Mode</label>
+          <select id="provider">
+            <option value="demo">Demo Mode (Offline, No API Key)</option>
+            <option value="gemini">Google Gemini (Live LLM)</option>
+            <option value="openai">OpenAI (Live LLM)</option>
+          </select>
+
+          <label for="apiKey">API Key (only for Gemini / OpenAI)</label>
+          <input id="apiKey" type="password" placeholder="Optional if set in .env" />
+
+          <label for="modelName">Model Override (optional)</label>
+          <input id="modelName" type="text" placeholder="e.g. gemini-2.5-flash or gpt-4o-mini" />
+        </div>
+
+        <div class="card">
+          <h2>2. Indexed Knowledge Base</h2>
+          <div id="docSummary" style="font-size:0.85rem; color:var(--muted); margin-bottom:8px;">Loading...</div>
+          <div id="docList"></div>
+          <label for="fileUpload" style="margin-top:14px;">Upload your own .md / .txt / .pdf</label>
+          <input id="fileUpload" type="file" accept=".md,.txt,.pdf" />
+          <button id="uploadBtn" style="margin-top:8px; width:100%;">Upload &amp; Re-index</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2>3. Ask a Multi-Hop or Out-of-Corpus Question</h2>
+          <div class="chip-row">
+            <button class="chip" onclick="setQuery('How did the HelixAI acquisition impact NovaCloud Q3 gross margin and total GPU capacity?')">Multi-Hop: HelixAI + Q3 Margin &amp; GPUs</button>
+            <button class="chip" onclick="setQuery('Which RAG architecture had the lowest hallucination rate in VectraDB benchmark and how does it affect NovaSearch v3 Q4 LLM calls?')">Multi-Hop: VectraDB + NovaSearch v3</button>
+            <button class="chip" onclick="setQuery('Who won the 2022 FIFA World Cup and what was the final score?')">Out-of-Corpus (Triggers CRAG Fallback)</button>
+          </div>
+          <textarea id="question" rows="3" placeholder="Ask a question..."></textarea>
+          <div style="margin-top:10px; display:flex; gap:10px; align-items:center;">
+            <button id="runBtn" onclick="runQuery()">Run Naive vs. Agentic CRAG</button>
+            <span id="status" style="font-size:0.85rem; color:var(--muted);"></span>
+          </div>
+        </div>
+
+        <div id="resultsArea" style="display:none;">
+          <div class="compare">
+            <div class="card">
+              <h2>Agentic CRAG Answer</h2>
+              <div id="groundedBadge" style="margin-bottom:8px;"></div>
+              <div id="cragAnswer" class="pre"></div>
+            </div>
+            <div class="card">
+              <h2>Naive RAG Baseline</h2>
+              <div style="margin-bottom:8px;"><span class="badge warn">Single-Pass Top-1/Top-3</span></div>
+              <div id="naiveAnswer" class="pre"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>LangGraph Execution Trace</h2>
+            <div id="traceList"></div>
+          </div>
+
+          <div class="card">
+            <h2>Retrieved &amp; Graded Chunks</h2>
+            <div id="chunkList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function loadDocs() {
+      const res = await fetch('/api/docs');
+      const data = await res.json();
+      document.getElementById('docSummary').textContent =
+        `${data.total_chunks} chunks indexed across ${data.files.length} file(s)`;
+      document.getElementById('docList').innerHTML = data.files
+        .map(f => `<div class="doc-item">${f.name} (${f.chunks} chunks)</div>`)
+        .join('');
+    }
+
+    function setQuery(q) {
+      document.getElementById('question').value = q;
+    }
+
+    document.getElementById('uploadBtn').addEventListener('click', async () => {
+      const input = document.getElementById('fileUpload');
+      if (!input.files.length) return alert('Choose a .md, .txt, or .pdf file first.');
+      const file = input.files[0];
+      document.getElementById('status').textContent = 'Uploading & indexing...';
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const res = await fetch('/api/upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ filename: file.name, content_base64: reader.result })
+        });
+        const data = await res.json();
+        document.getElementById('status').textContent = data.message || 'Indexed!';
+        await loadDocs();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    async function runQuery() {
+      const question = document.getElementById('question').value.trim();
+      if (!question) return;
+      const btn = document.getElementById('runBtn');
+      btn.disabled = true;
+      document.getElementById('status').textContent = 'Running LangGraph CRAG pipeline...';
+
+      try {
+        const res = await fetch('/api/query', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            question,
+            provider: document.getElementById('provider').value,
+            api_key: document.getElementById('apiKey').value,
+            model_name: document.getElementById('modelName').value
+          })
+        });
+        const data = await res.json();
+        document.getElementById('resultsArea').style.display = 'block';
+        document.getElementById('cragAnswer').textContent = data.crag.answer;
+        document.getElementById('naiveAnswer').textContent = data.naive.answer;
+
+        const g = data.crag.groundedness || {};
+        document.getElementById('groundedBadge').innerHTML = g.grounded
+          ? `<span class="badge ok">Grounded (score=${g.score})</span>`
+          : `<span class="badge bad">Low Groundedness (score=${g.score})</span>`;
+
+        document.getElementById('traceList').innerHTML = (data.crag.trace || [])
+          .map(t => `<div class="trace-step"><strong>${t.step}</strong><br/>${t.detail}${t.sources ? '<br/><small>' + t.sources.join(', ') + '</small>' : ''}</div>`)
+          .join('');
+
+        const allChunks = [
+          ...(data.crag.graded_docs || []),
+          ...(data.crag.fallback_docs || [])
+        ];
+        document.getElementById('chunkList').innerHTML = allChunks.map(c => `
+          <div class="chunk">
+            <div style="margin-bottom:4px;">
+              <strong>${c.source}#${c.chunk_index}</strong>
+              <span class="badge ${c.relevant ? 'ok' : 'bad'}">${c.relevant ? 'RELEVANT' : 'FILTERED OUT'}</span>
+              <span style="color:var(--muted); font-size:0.78rem;">score=${c.score} | ${c.grade_reason || ''}</span>
+            </div>
+            <div>${c.text}</div>
+          </div>
+        `).join('');
+        document.getElementById('status').textContent = 'Done.';
+      } catch (err) {
+        document.getElementById('status').textContent = 'Error: ' + err;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    loadDocs();
+  </script>
+</body>
+</html>
